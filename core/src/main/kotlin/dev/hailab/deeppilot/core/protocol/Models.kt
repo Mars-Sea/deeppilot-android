@@ -384,6 +384,17 @@ data class MessageAttachment(
 data class MessageContext(val label: String? = null, val form: String? = null)
 
 @Serializable
+data class QuestionResponseItem(
+    val id: String,
+    val question: String? = null,
+    val selected: List<String>,
+    val custom: String? = null,
+)
+
+@Serializable
+data class QuestionResponse(val items: List<QuestionResponseItem>)
+
+@Serializable
 data class MessageProjection(
     @Serializable(with = LenientLongSerializer::class) val seq: Long,
     /** user | assistant | tool | system | error */
@@ -396,6 +407,7 @@ data class MessageProjection(
     val context: MessageContext? = null,
     @Serializable(with = LenientLongSerializer::class) val ts: Long = 0,
     val truncated: Boolean = false,
+    val questionResponse: QuestionResponse? = null,
 )
 
 @Serializable
@@ -460,6 +472,8 @@ data class ToolEndBody(
     val summary: String? = null,
     val attachments: List<MessageAttachment>? = null,
     @Serializable(with = LenientLongSerializer::class) val ts: Long? = null,
+    val questionResponse: QuestionResponse? = null,
+    val truncated: Boolean? = null,
 )
 
 // ---------- write path ----------

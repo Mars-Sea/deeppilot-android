@@ -19,9 +19,10 @@ import dev.hailab.deeppilot.core.protocol.SessionReference
 import dev.hailab.deeppilot.core.protocol.SessionSummary
 import dev.hailab.deeppilot.core.protocol.SessionTail
 import dev.hailab.deeppilot.core.protocol.SessionsDelta
+import dev.hailab.deeppilot.core.protocol.ToolEdit
+import dev.hailab.deeppilot.core.protocol.ToolEndBody
 import dev.hailab.deeppilot.core.protocol.Welcome
 import dev.hailab.deeppilot.core.references.ReferenceQuery
-import dev.hailab.deeppilot.core.protocol.ToolEdit
 import dev.hailab.deeppilot.core.session.EditDiff
 import dev.hailab.deeppilot.core.session.EditLine
 import dev.hailab.deeppilot.core.session.OpenSession
@@ -134,6 +135,42 @@ class ProtocolCatchupTest {
         assertEquals(3L, row.tool!!.edit!!.insertLine)
         assertTrue(row.tool!!.edit!!.truncated)
         assertNull(row.tool!!.edit!!.newText)
+    }
+
+    @Test
+    fun questionResponseDecodesFromHistoryAndToolEnd() {
+        val response = """{"items":[
+            {"id":"first","question":"Pick a color","selected":["Blue","Green"]},
+            {"id":"second","selected":[],"custom":"Other"}
+        ]}"""
+        val row = BridgeJson.decodeFromString(
+            MessageProjection.serializer(),
+            """{"seq":42,"role":"tool","tool":{"name":"ask_user_question","state":"ok"},"questionResponse":$response}""",
+        )
+        val end = BridgeJson.decodeFromString(
+            ToolEndBody.serializer(),
+            """{"seq":42,"ok":true,"questionResponse":$response,"truncated":true}""",
+        )
+        assertEquals(42L, row.seq)
+        assertEquals(row.seq, end.seq)
+        val (first, second) = requireNotNull(row.questionResponse).items
+        assertEquals("first", first.id)
+        assertEquals("Pick a color", first.question)
+        assertEquals(listOf("Blue", "Green"), first.selected)
+        assertNull(first.custom)
+        assertEquals("second", second.id)
+        assertNull(second.question)
+        assertTrue(second.selected.isEmpty())
+        assertEquals("Other", second.custom)
+        assertEquals(row.questionResponse, end.questionResponse)
+        assertFalse(row.truncated)
+        assertEquals(true, end.truncated)
+
+        val oldRow = BridgeJson.decodeFromString(MessageProjection.serializer(), """{"seq":41,"role":"tool"}""")
+        val oldEnd = BridgeJson.decodeFromString(ToolEndBody.serializer(), """{"seq":41,"ok":true}""")
+        assertNull(oldRow.questionResponse)
+        assertNull(oldEnd.questionResponse)
+        assertNull(oldEnd.truncated)
     }
 
     @Test
