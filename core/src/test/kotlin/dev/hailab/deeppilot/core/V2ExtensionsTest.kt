@@ -156,6 +156,18 @@ class V2ExtensionsTest {
         assertEquals("2026-11-05T09:00:00Z", page.tasks[2].timing.atInstant)
         assertNull(page.tasks[1].target.fixedSessionId)
 
+        // DSH 0.4.0-alpha.1: 新建会话目标用 workspaceId 指定工作区，解码/编码都要保留。
+        val workspaceBound = BridgeJson.decodeFromString(
+            HostScheduleTarget.serializer(),
+            """{"kind":"new","create":{"workspaceId":"w-1","agentPreset":"default"}}""",
+        )
+        assertEquals("w-1", workspaceBound.create!!.workspaceId)
+        assertEquals("default", workspaceBound.create!!.agentPreset)
+        val workspaceBoundJson = BridgeJson.encodeToJsonElement(HostScheduleTarget.serializer(), workspaceBound).jsonObject
+        val workspaceCreate = workspaceBoundJson.getValue("create").jsonObject
+        assertEquals("w-1", workspaceCreate.getValue("workspaceId").jsonPrimitive.content)
+        assertFalse(workspaceCreate.containsKey("cwd"))
+
         val create = BridgeJson.encodeToJsonElement(HostScheduleCreate.serializer(),
             HostScheduleCreate("r", "t", "p", HostScheduleTiming.every(3600), HostScheduleTarget.session("s1"))).jsonObject
         assertEquals("every", create.getValue("timing").jsonObject.getValue("kind").jsonPrimitive.content)

@@ -73,9 +73,15 @@ data class HostScheduleTiming(
     }
 }
 
-/** Workspace and agent preset for a target that creates sessions. */
+/** Workspace, directory and agent preset for a target that creates sessions. */
 @Serializable
-data class HostScheduleCreateOptions(val cwd: String? = null, val agentPreset: String? = null)
+data class HostScheduleCreateOptions(
+    /** Project the created session joins; mutually exclusive with [cwd]. */
+    val workspaceId: String? = null,
+    /** Directory for a created session outside any project; mutually exclusive with [workspaceId]. */
+    val cwd: String? = null,
+    val agentPreset: String? = null,
+)
 
 @Serializable
 data class HostScheduleTarget(
